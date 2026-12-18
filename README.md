@@ -42,9 +42,18 @@ Check agent registration, the job’s saved target connection, and the agent ser
 | Cloud to AD | A fictional export initially failed even when requesting a disabled account. Granting the agent service account Reset Password on descendant users of the test OU allowed the export. AD was queried separately to verify the account and anchor. |
 | Offboarding | AD disablement reached Entra. An early browser session still reached My Apps. A later fresh sign-in was denied after session revocation. The exercise could not isolate the effects of propagation and revocation. |
 
-## Troubleshooting, scaling and production use
+## Cloud Sync scope incident and containment
 
-An earlier configuration exported unintended objects. The operator paused the job, reconciled affected identities and verified a replacement configuration with included and excluded users. For broader rollout, review exclusions, monitor unexpected export counts and distinguish export operations from newly created accounts. Use the scheduled cycle to test exclusions. An on-demand operation can bypass the scope being tested. Password-hash synchronization also has separate permission requirements from object provisioning.
+A scheduled AD-to-Entra pilot exported objects outside the intended test population. The filter settings looked correct when read back. The first scheduled cycle showed that the effective scope was broader.
+
+1. **Contain the export.** The operator paused the affected job, preserved the cycle and audit records, and removed the temporary directory permission. A comparison against the saved permissions confirmed restoration.
+2. **Measure the impact.** The cycle recorded **67 export operations**. Directory audits identified **27 newly created users and 19 newly created groups**. Membership changes also appeared in the audit, so counting operations alone would have overstated the number of new identities.
+3. **Reconcile the cloud objects.** The team checked the exact object IDs and verified that all 46 unintended objects were absent from the active cloud directory afterward. All 27 users appeared in Deleted items. The 19 groups did not appear there, so the owner reviewed that recovery limitation before authorizing their removal. The corresponding AD source objects were preserved.
+4. **Prove the replacement scope.** A separate configuration completed a scheduled cycle for the two intended test users. Excluded users remained absent. This paired check showed both who should synchronize and who should stay out.
+
+For a pilot, record the expected identities and exclusions before enabling the schedule. Compare the first scheduled export with that list before expanding scope.
+
+Password-hash synchronization requires separate permissions from object provisioning.
 
 ## Closeout
 
